@@ -1,1 +1,852 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MAJOR CASINO</title>
+<script src="https://telegram.org"></script>
+<style>
+  :root {
+    --bg: #0b0b0e;
+    --card: #141419;
+    --card-2: #1c1c24;
+    --gold: #e5b84b;
+    --gold-bright: #ffd970;
+    --gold-dim: rgba(229, 184, 75, 0.22);
+    --text: #f3f3f5;
+    --muted: #8a8a98;
+    --green: #2ecc71;
+    --red: #e74c3c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; overflow-x: hidden; }
+  .topbar { position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(11, 11, 14, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--gold-dim); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; letter-spacing: 0.8px; color: var(--gold); }
+  .brand span { font-size: 11px; background: var(--gold-dim); color: var(--gold-bright); padding: 2px 6px; border-radius: 6px; }
+  .user-pill { display: flex; align-items: center; gap: 10px; }
+  .balance-chip { background: var(--card-2); border: 1px solid var(--gold); padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 14px; color: var(--gold-bright); box-shadow: 0 0 12px rgba(229, 184, 75, 0.15); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), #8c6514); border: 1.5px solid var(--gold-bright); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #000; font-size: 15px; overflow: hidden; cursor: pointer; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .section { display: none; padding: 16px; max-width: 480px; margin: 0 auto; animation: fadeIn 0.2s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .sec-title { font-size: 18px; font-weight: 800; margin-bottom: 14px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+  .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .game-card { background: linear-gradient(160deg, var(--card-2) 0%, var(--card) 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 14px; cursor: pointer; transition: transform 0.15s, border-color 0.15s; position: relative; overflow: hidden; }
+  .game-card:active { transform: scale(0.97); border-color: var(--gold); }
+  .game-card.wide { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #241d11 0%, #141419 100%); border-color: var(--gold-dim); }
+  .g-icon { font-size: 30px; margin-bottom: 8px; }
+  .game-card.wide .g-icon { font-size: 38px; margin-bottom: 0; }
+  .g-name { font-weight: 700; font-size: 14px; color: #fff; }
+  .g-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .g-tag { position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--gold-dim); color: var(--gold-bright); }
+  .arena-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .back-btn { background: var(--card-2); border: 1px solid #2e2e3a; color: #fff; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .arena-box { background: var(--card); border: 1px solid var(--gold-dim); border-radius: 18px; padding: 16px; }
+  .bet-controls { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+  .bet-chip { flex: 1; min-width: 54px; padding: 8px 4px; background: var(--card-2); border: 1px solid #2c2c36; color: #fff; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; text-align: center; }
+  .bet-chip.active { border-color: var(--gold); background: var(--gold-dim); color: var(--gold-bright); }
+  .action-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg, var(--gold-bright), #b88924); color: #0b0b0e; font-weight: 900; font-size: 15px; letter-spacing: 0.5px; cursor: pointer; }
+  .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .action-btn.green { background: linear-gradient(135deg, #2ecc71, #1e8e4e); color: #fff; }
+  .msg-bar { min-height: 24px; text-align: center; font-size: 13px; font-weight: 700; color: var(--gold-bright); margin: 10px 0; }
+  .crash-screen { height: 170px; background: radial-gradient(circle at bottom, #1e1a12, #09090c); border-radius: 14px; border: 1px solid #282832; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .crash-mult { font-size: 42px; font-weight: 900; color: #fff; z-index: 2; }
+  .crash-mult.boom { color: var(--red); }
+  .crash-mult.win { color: var(--green); }
+  .rocket-obj { font-size: 34px; transition: transform 0.1s linear; z-index: 2; }
+  .roul-wheel { width: 150px; height: 150px; margin: 10px auto; border-radius: 50%; border: 6px solid var(--gold); background: conic-gradient(#2ecc71 0deg 10deg, #e74c3c 10deg 70deg, #1c1c24 70deg 130deg, #e74c3c 130deg 190deg, #1c1c24 190deg 250deg, #e74c3c 250deg 310deg, #1c1c24 310deg 360deg); display: flex; align-items: center; justify-content: center; transition: transform 2.5s cubic-bezier(0.15, 0.85, 0.25, 1); box-shadow: 0 0 20px rgba(0,0,0,0.7); }
+  .roul-center { width: 56px; height: 56px; background: var(--bg); border-radius: 50%; border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; }
+  .roul-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .r-choice { padding: 10px 6px; border-radius: 10px; border: 2px solid transparent; font-weight: 800; font-size: 12px; color: #fff; cursor: pointer; text-align: center; }
+  .r-choice.red { background: #96281b; }
+  .r-choice.black { background: #1e1e26; border-color: #3a3a48; }
+  .r-choice.green { background: #1e824c; }
+  .r-choice.selected { border-color: var(--gold-bright); box-shadow: 0 0 10px var(--gold-dim); }
+  .slot-row { display: flex; justify-content: center; gap: 10px; background: #09090c; padding: 14px; border-radius: 14px; border: 1.5px solid var(--gold); }
+  .slot-cell { width: 74px; height: 78px; background: var(--card-2); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 40px; border: 1px solid #2f2f3b; }
+  .egypt-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: #171209; padding: 10px; border-radius: 14px; border: 1.5px solid #c6932c; }
+  .eg-cell { aspect-ratio: 1; background: #241c0e; border: 1px solid #4a3816; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; transition: 0.2s; }
+  .eg-cell.hit { border-color: var(--gold-bright); background: rgba(255, 217, 112, 0.25); transform: scale(1.06); }
+  .ice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+  .ice-hole { aspect-ratio: 1; background: linear-gradient(180deg, #1b3b52, #0f2333); border: 1.5px solid #4aa3df; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; }
+  .ice-hole span { font-size: 11px; font-weight: 800; color: #a8e0ff; margin-top: 4px; }
+  .bj-zone { background: #0f291e; border: 1px solid #235c44; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .bj-cards { display: flex; gap: 8px; min-height: 58px; margin-top: 6px; flex-wrap: wrap; }
+  .playing-card { width: 42px; height: 58px; background: #f5f5f7; color: #111; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  .playing-card.red { color: #c0392b; }
+  .track { background: #182218; border: 1px solid #2e422e; border-radius: 12px; padding: 8px; margin-bottom: 10px; }
+  .lane { display: flex; align-items: center; height: 30px; border-bottom: 1px dashed rgba(255,255,255,0.1); position: relative; }
+  .lane:last-child { border-bottom: none; }
+  .horse-runner { position: absolute; left: 0; font-size: 20px; transition: left 0.12s linear; }
+  .horse-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+  .horse-btn { padding: 8px; background: var(--card-2); border: 1px solid #2e2e3a; border-radius: 10px; color: #fff; font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; cursor: pointer; }
+  .horse-btn.selected { border-color: var(--gold); background: var(--gold-dim); }
+  .case-viewport { height: 92px; background: #0a101d; border: 2px solid #5dade2; border-radius: 12px; position: relative; overflow: hidden; margin: 12px 0; }
+  .case-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--gold-bright); z-index: 5; }
+  .case-strip { display: flex; height: 100%; align-items: center; transition: transform 3.2s cubic-bezier(0.1, 0.85, 0.2, 1); }
+  .cs-item { min-width: 86px; height: 76px; margin: 0 4px; background: #141c2e; border-radius: 8px; border-bottom: 4px solid #3498db; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; padding: 4px; }
+  .cs-item small { font-size: 9px; text-align: center; color: #ddd; margin-top: 4px; line-height: 1.1; }
+  .drop-card { background: #131b2b; border: 1px solid #5dade2; border-radius: 12px; padding: 12px; text-align: center; margin-top: 10px; }
+  .sky-box { height: 155px; background: linear-gradient(180deg, #122640 0%, #1d4e78 75%, #0c2c47 75%, #081d30 100%); border-radius: 14px; position: relative; overflow: hidden; border: 1px solid #2c5e8a; }
+  .plane-sprite { position: absolute; left: 16px; top: 55px; font-size: 28px; transition: all 0.25s ease; }
+  .carrier-deck { position: absolute; right: 10px; bottom: 26px; font-size: 32px; }
+  .sky-event { position: absolute; top: 10px; right: 12px; background: rgba(0,0,0,0.55); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--gold-bright); }
+  .profile-card { background: var(--card); border: 1px solid var(--gold-dim); border-radius: 18px; padding: 18px; text-align: center; margin-bottom: 14px; }
+  .prof-ava { width: 68px; height: 68px; border-radius: 50%; margin: 0 auto 10px; background: var(--gold); color: #000; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid var(--gold-bright); overflow: hidden; }
+  .prof-ava img { width: 100%; height: 100%; object-fit: cover; }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .stat-box { background: var(--card-2); padding: 10px; border-radius: 12px; }
+  .stat-box small { color: var(--muted); font-size: 11px; display: block; }
+  .stat-box strong { color: var(--gold-bright); font-size: 16px; }
+  .promo-box { background: var(--card); border: 1px solid #282834; border-radius: 16px; padding: 16px; }
+  .promo-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #383846; background: var(--card-2); color: #fff; font-weight: 700; margin: 10px 0; text-transform: uppercase; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 20px 0 18px; padding-top: 16px; }
+  .pod-col { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .pod-ava { width: 44px; height: 44px; border-radius: 50%; background: var(--card-2); border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-weight: 800; margin-bottom: 6px; font-size: 16px; }
+  .pod-name { font-size: 12px; font-weight: 700; max-width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pod-bal { font-size: 11px; font-weight: 800; color: var(--gold-bright); margin: 3px 0 6px; }
+  .pillar { width: 100%; border-radius: 10px 10px 4px 4px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: #000; }
+  .p-1 { height: 96px; background: linear-gradient(180deg, #ffd970, #b88924); box-shadow: 0 0 18px rgba(255, 217, 112, 0.3); }
+  .p-2 { height: 72px; background: linear-gradient(180deg, #d7dce2, #8c95a0); }
+  .p-3 { height: 56px; background: linear-gradient(180deg, #d99b66, #8c582b); }
+  .rank-list { background: var(--card); border-radius: 16px; border: 1px solid #24242e; overflow: hidden; }
+  .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #1e1e26; font-size: 13px; }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-row.me { background: rgba(229, 184, 75, 0.12); }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 60; height: 70px; background: rgba(16, 16, 22, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--gold-dim); display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; gap: 4px; }
+  .nav-item.active { color: var(--gold-bright); }
+  .nav-center { width: 56px; height: 56px; border-radius: 18px; background: linear-gradient(135deg, var(--gold-bright), #b3821c); color: #0b0b0e; font-size: 24px; display: flex; align-items: center; justify-content: center; margin-top: -22px; box-shadow: 0 6px 18px rgba(229, 184, 75, 0.4); border: 2px solid #0b0b0e; }
+</style>
+</head>
+<body>
 
+<div class="topbar">
+  <div class="brand">⚜️ MAJOR <span>CASINO</span></div>
+  <div class="user-pill">
+    <div class="balance-chip"><span id="top-bal">10 000</span> MC</div>
+    <div class="avatar" id="top-ava" onclick="switchSection('profile')">M</div>
+  </div>
+</div>
+
+<div id="sec-profile" class="section">
+  <div class="sec-title">Кабинет игрока</div>
+  <div class="profile-card">
+    <div class="prof-ava" id="prof-ava">M</div>
+    <h3 id="prof-name">Игрок MAJOR</h3>
+    <div style="color:var(--gold); font-size:12px; font-weight:700; margin-top:4px;" id="prof-status">Статус: Резидент зала</div>
+    <div class="stat-row">
+      <div class="stat-box"><small>Баланс</small><strong id="prof-bal">10 000 MC</strong></div>
+      <div class="stat-box"><small>Сыграно раундов</small><strong id="prof-games">0</strong></div>
+    </div>
+    <button class="action-btn" style="margin-top:14px;" onclick="claimDaily()">🎁 Чаевые крупье (+5 000 MC)</button>
+  </div>
+  <div class="promo-box">
+    <div style="font-weight:800; font-size:14px;">🎟 Активация промокода</div>
+    <div style="font-size:12px; color:var(--muted); margin-top:2px;">Попробуй: MAJOR2026 или START5000</div>
+    <input type="text" id="promo-code" class="promo-input" placeholder="ВВЕДИТЕ КОД">
+    <button class="action-btn green" onclick="applyPromo()">ПРИМЕНИТЬ КОД</button>
+    <div class="msg-bar" id="promo-msg"></div>
+  </div>
+</div>
+
+<div id="sec-games" class="section active">
+  <div id="games-menu">
+    <div class="sec-title">Игровой зал <span style="font-size:12px; color:var(--gold);">9 режимов</span></div>
+    <div class="games-grid">
+      <div class="game-card wide" onclick="openGame('cs2')">
+        <div>
+          <div class="g-tag">NEW YEAR</div>
+          <div class="g-name">🎄 Новогодний кейс CS2</div>
+          <div class="g-sub">Реальные шансы Valve • Дроп до 35 000 MC</div>
+        </div>
+        <div class="g-icon">🎁</div>
+      </div>
+      <div class="game-card" onclick="openGame('crash')">
+        <div class="g-tag">X100</div>
+        <div class="g-icon">🚀</div>
+        <div class="g-name">Ракетка Crash</div>
+        <div class="g-sub">Успей забрать до взрыва</div>
+      </div>
+      <div class="game-card" onclick="openGame('avia')">
+        <div class="g-icon">✈️</div>
+        <div class="g-name">Авиа-рейс</div>
+        <div class="g-sub">Долети до авианосца</div>
+      </div>
+      <div class="game-card" onclick="openGame('roulette')">
+        <div class="g-icon">🎡</div>
+        <div class="g-name">Рулетка</div>
+        <div class="g-sub">Красное, Черное, Зеро</div>
+      </div>
+      <div class="game-card" onclick="openGame('slots777')">
+        <div class="g-icon">🎰</div>
+        <div class="g-name">Классика 777</div>
+        <div class="g-sub">Семерки и спелые ягоды</div>
+      </div>
+      <div class="game-card" onclick="openGame('egypt')">
+        <div class="g-icon">🏺</div>
+        <div class="g-name">Золото Египта</div>
+        <div class="g-sub">Сетка 5×3 • Совпадения</div>
+      </div>
+      <div class="game-card" onclick="openGame('fishing')">
+        <div class="g-icon">🎣</div>
+        <div class="g-name">Подледный лов</div>
+        <div class="g-sub">Вытяни трофей из лунки</div>
+      </div>
+      <div class="game-card" onclick="openGame('bj')">
+        <div class="g-icon">🃏</div>
+        <div class="g-name">Двадцать одно</div>
+        <div class="g-sub">Обыграй крупье без перебора</div>
+      </div>
+      <div class="game-card" onclick="openGame('horses')">
+        <div class="g-icon">🐎</div>
+        <div class="g-name">Скачки (6 коней)</div>
+        <div class="g-sub">Кэфы от x1.8 до x35</div>
+      </div>
+    </div>
+  </div>
+  <div id="game-arena" style="display:none;">
+    <div class="arena-head">
+      <button class="back-btn" onclick="closeGame()">← В зал</button>
+      <div style="font-weight:800; font-size:16px;" id="arena-title">Игра</div>
+    </div>
+    <div class="arena-box" id="arena-content"></div>
+  </div>
+</div>
+
+<div id="sec-top" class="section">
+  <div class="sec-title">Зал славы MAJOR</div>
+  <div class="podium" id="podium-box"></div>
+  <div class="rank-list" id="rank-list"></div>
+</div>
+
+<div class="bottom-nav">
+  <div class="nav-item" id="nav-profile" onclick="switchSection('profile')">
+    <div style="font-size:20px;">👤</div>
+    <div>Профиль</div>
+  </div>
+  <div class="nav-item active" id="nav-games" onclick="switchSection('games')">
+    <div class="nav-center">⚜️</div>
+  </div>
+  <div class="nav-item" id="nav-top" onclick="switchSection('top')">
+    <div style="font-size:20px;">🏆</div>
+    <div>Топ игроков</div>
+  </div>
+</div>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const tgUser = tg?.initDataUnsafe?.user;
+  const playerName = tgUser?.first_name || "Гость MAJOR";
+  const playerPhoto = tgUser?.photo_url || null;
+
+  let state = {
+    bal: parseInt(localStorage.getItem('mc_bal')) || 10000,
+    games: parseInt(localStorage.getItem('mc_games')) || 0,
+    promos: JSON.parse(localStorage.getItem('mc_promos') || '[]'),
+    lastBonus: parseInt(localStorage.getItem('mc_bonus')) || 0
+  };
+
+  let bet = 500;
+  let activeIntervals = [];
+
+  function clearTimers() {
+    activeIntervals.forEach(id => clearInterval(id));
+    activeIntervals = [];
+  }
+
+  function saveState() {
+    localStorage.setItem('mc_bal', state.bal);
+    localStorage.setItem('mc_games', state.games);
+    localStorage.setItem('mc_promos', JSON.stringify(state.promos));
+    localStorage.setItem('mc_bonus', state.lastBonus);
+    updateHeader();
+  }
+
+  function updateHeader() {
+    document.getElementById('top-bal').innerText = state.bal.toLocaleString('ru-RU');
+    document.getElementById('prof-bal').innerText = state.bal.toLocaleString('ru-RU') + ' MC';
+    document.getElementById('prof-games').innerText = state.games;
+    document.getElementById('prof-name').innerText = playerName;
+
+    let st = "Новичок зала";
+    if (state.bal >= 250000) st = "👑 Магнат MAJOR";
+    else if (state.bal >= 50000) st = "💎 VIP-резидент";
+    else if (state.bal >= 15000) st = "🃏 Постоянный игрок";
+    document.getElementById('prof-status').innerText = "Статус: " + st;
+
+    if (playerPhoto) {
+      document.getElementById('top-ava').innerHTML = `<img src="${playerPhoto}">`;
+      document.getElementById('prof-ava').innerHTML = `<img src="${playerPhoto}">`;
+    } else {
+      const letter = playerName.charAt(0).toUpperCase();
+      document.getElementById('top-ava').innerText = letter;
+      document.getElementById('prof-ava').innerText = letter;
+    }
+  }
+
+  function switchSection(sec) {
+    clearTimers();
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('sec-' + sec).classList.add('active');
+    document.getElementById('nav-' + sec).classList.add('active');
+    if (sec === 'games') closeGame();
+    if (sec === 'top') renderLeaderboard();
+  }
+
+  function claimDaily() {
+    const now = Date.now();
+    if (now - state.lastBonus < 3600000) {
+      const m = Math.ceil((3600000 - (now - state.lastBonus)) / 60000);
+      alert(`Крупье уже выдавал чаевые. Следующие через ${m} мин.`);
+      return;
+    }
+    state.bal += 5000;
+    state.lastBonus = now;
+    saveState();
+    alert('⚜️ Крупье начислил +5 000 MC!');
+  }
+
+  function applyPromo() {
+    const code = document.getElementById('promo-code').value.trim().toUpperCase();
+    const msg = document.getElementById('promo-msg');
+    const codes = { 'MAJOR2026': 10000, 'START5000': 5000, 'VIP777': 15000 };
+    if (!codes[code]) { msg.innerText = '❌ Неверный промокод'; return; }
+    if (state.promos.includes(code)) { msg.innerText = '⚠️ Код уже активирован'; return; }
+    state.promos.push(code);
+    state.bal += codes[code];
+    saveState();
+    msg.innerText = `✅ Начислено +${codes[code].toLocaleString('ru-RU')} MC!`;
+  }
+
+  function betBarHTML(onChangeFn = 'setBet') {
+    const vals = [100, 500, 1000, 2500, 5000];
+    return `<div class="bet-controls">${vals.map(v => `<div class="bet-chip ${bet===v?'active':''}" onclick="${onChangeFn}(${v}, this)">${v}</div>`).join('')}</div>`;
+  }
+
+  function setBet(v, el) {
+    bet = v;
+    document.querySelectorAll('.bet-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function closeGame() {
+    clearTimers();
+    document.getElementById('game-arena').style.display = 'none';
+    document.getElementById('games-menu').style.display = 'block';
+  }
+
+  function openGame(type) {
+    clearTimers();
+    document.getElementById('games-menu').style.display = 'none';
+    document.getElementById('game-arena').style.display = 'block';
+    const box = document.getElementById('arena-content');
+    const title = document.getElementById('arena-title');
+
+    if (type === 'crash') {
+      title.innerText = '🚀 Ракетка Crash';
+      box.innerHTML = `<div class="crash-screen"><div class="rocket-obj" id="rk-icon">🚀</div><div class="crash-mult" id="rk-mult">1.00x</div></div><div class="msg-bar" id="rk-msg">Сделайте ставку перед стартом</div>${betBarHTML()}<button class="action-btn" id="rk-btn" onclick="startCrash()">ЗАПУСТИТЬ РАКЕТУ</button>`;
+    }
+
+    if (type === 'roulette') {
+      title.innerText = '🎡 Рулетка MAJOR';
+      window.roulPick = 'red';
+      box.innerHTML = `<div class="roul-wheel" id="rl-wheel"><div class="roul-center" id="rl-num">⚜️</div></div><div class="msg-bar" id="rl-msg">Выберите сектор и ставку</div><div class="roul-choices"><div class="r-choice red selected" onclick="pickRoul('red', this)">КРАСНОЕ<br>x2</div><div class="r-choice green" onclick="pickRoul('green', this)">ЗЕРО (0)<br>x14</div><div class="r-choice black" onclick="pickRoul('black', this)">ЧЕРНОЕ<br>x2</div></div>${betBarHTML()}<button class="action-btn" id="rl-btn" onclick="spinRoulette()">КРУТИТЬ КОЛЕСО</button>`;
+    }
+
+    if (type === 'slots777') {
+      title.innerText = '🎰 Классика 777';
+      box.innerHTML = `<div class="slot-row"><div class="slot-cell" id="s7-1">7️⃣</div><div class="slot-cell" id="s7-2">🍒</div><div class="slot-cell" id="s7-3">7️⃣</div></div><div class="msg-bar" id="s7-msg">777 = x10 • Ягоды = x3 • Пара = x1.5</div>${betBarHTML()}<button class="action-btn" id="s7-btn" onclick="spin777()">КРУТИТЬ БАРАБАНЫ</button>`;
+    }
+
+    if (type === 'egypt') {
+      title.innerText = '🏺 Золото Египта (5×3)';
+      box.innerHTML = `<div class="egypt-grid" id="eg-grid">${Array(15).fill(0).map((_,i)=>`<div class="eg-cell" id="eg-${i}">🏺</div>`).join('')}</div><div class="msg-bar" id="eg-msg">3+ одинаковых символа в ряд приносят куш</div>${betBarHTML()}<button class="action-btn" id="eg-btn" onclick="spinEgypt()">ВРАЩАТЬ СЕТКУ</button>`;
+    }
+
+    if (type === 'fishing') {
+      title.innerText = '🎣 Подледный лов';
+      box.innerHTML = `<div style="font-size:12px; color:var(--muted); text-align:center;">Выберите ставку и пробурите 1 из 6 лунок на льду</div>${betBarHTML()}<div class="ice-grid" id="ice-grid">${[0,1,2,3,4,5].map(i=>`<div class="ice-hole" onclick="fishHole(${i}, this)">❄️<span>Лунка #${i+1}</span></div>`).join('')}</div><div class="msg-bar" id="ice-msg">Честный рандом: от пустой лунки до x25</div>`;
+    }
+
+    if (type === 'bj') {
+      title.innerText = '🃏 Двадцать одно (21)';
+      box.innerHTML = `<div class="bj-zone"><div style="font-size:12px; color:#a3d9c0;">Крупье: <strong id="bj-d-pts">0</strong></div><div class="bj-cards" id="bj-d-cards"></div></div><div class="bj-zone"><div style="font-size:12px; color:#a3d9c0;">Ваша рука: <strong id="bj-p-pts">0</strong></div><div class="bj-cards" id="bj-p-cards"></div></div><div class="msg-bar" id="bj-msg">Наберите ближе к 21, чем крупье</div><div id="bj-start-ui">${betBarHTML()}<button class="action-btn" onclick="startBJ()">РАЗДАТЬ КАРТЫ</button></div><div id="bj-play-ui" style="display:none; gap:8px;"><button class="action-btn" onclick="bjHit()">ЕЩЁ КАРТУ</button><button class="action-btn green" onclick="bjStand()">ХВАТИТ</button></div>`;
+    }
+    if (type === 'horses') {
+      title.innerText = '🐎 Скачки (6 лошадей)';
+      const horses = [
+        { id: 0, name: '🔴 Барон', mult: 1.8, weight: 46 },
+        { id: 1, name: '🔵 Шторм', mult: 2.5, weight: 28 },
+        { id: 2, name: '🟢 Изумруд', mult: 4.5, weight: 14 },
+        { id: 3, name: '🟡 Янтарь', mult: 8.0, weight: 7 },
+        { id: 4, name: '🟣 Фантом', mult: 16.0, weight: 3.5 },
+        { id: 5, name: '⚪ Призрак', mult: 35.0, weight: 1.5 }
+      ];
+      window.horsesData = horses;
+      window.selectedHorse = 0;
+      box.innerHTML = `<div class="track">${horses.map(h=>`<div class="lane"><div class="horse-runner" id="hr-${h.id}">🐎</div></div>`).join('')}</div><div class="horse-opts">${horses.map(h=>`<div class="horse-btn ${h.id===0?'selected':''}" onclick="pickHorse(${h.id}, this)"><span>${h.name}</span><strong style="color:var(--gold-bright)">x${h.mult}</strong></div>`).join('')}</div>${betBarHTML()}<button class="action-btn" id="hr-btn" onclick="startRace()">ДАТЬ СТАРТ ЗАБЕГУ</button><div class="msg-bar" id="hr-msg">Выберите скакуна и ставку</div>`;
+    }
+
+    if (type === 'cs2') {
+      title.innerText = '🎄 Новогодний кейс CS2';
+      box.innerHTML = `<div style="text-align:center; font-size:12px; color:#85c1e9;">Стоимость открытия: <strong style="color:#fff;">100 MC</strong> • Шансы оригинала CS2</div><div class="case-viewport"><div class="case-line"></div><div class="case-strip" id="cs-strip"></div></div><button class="action-btn" id="cs-btn" onclick="openCSCase()">ОТКРЫТЬ КЕЙС ЗА 100 MC</button><div id="cs-result"></div>`;
+      fillCaseStrip();
+    }
+
+    if (type === 'avia') {
+      title.innerText = '✈️ Авиа-рейс на авианосец';
+      box.innerHTML = `<div class="sky-box"><div class="sky-event" id="av-mult">1.0x</div><div class="plane-sprite" id="av-plane">✈️</div><div class="carrier-deck">🚢</div></div><div class="msg-bar" id="av-msg">Облетите бомбы, ловите бонусы и сядьте на корабль!</div>${betBarHTML()}<button class="action-btn" id="av-btn" onclick="startAvia()">ВЗЛЁТ</button>`;
+    }
+  }
+
+  let crashRunning = false, crashMult = 1.0, crashPoint = 1.0, crashBet = 0;
+  function startCrash() {
+    const btn = document.getElementById('rk-btn');
+    if (!crashRunning) {
+      if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+      state.bal -= bet; state.games++; saveState();
+      crashBet = bet; crashMult = 1.0; crashRunning = true;
+      const r = Math.random();
+      crashPoint = r < 0.04 ? 1.00 : Math.max(1.05, +(0.96 / (1 - r)).toFixed(2));
+      if (crashPoint > 100) crashPoint = 100;
+
+      const multEl = document.getElementById('rk-mult');
+      const rkEl = document.getElementById('rk-icon');
+      multEl.className = 'crash-mult';
+      document.getElementById('rk-msg').innerText = 'Ракета набирает высоту...';
+      btn.className = 'action-btn green';
+      btn.innerText = 'ЗАБРАТЬ ' + Math.floor(crashBet * crashMult) + ' MC';
+
+      const timer = setInterval(() => {
+        crashMult = +(crashMult + 0.03 + crashMult * 0.015).toFixed(2);
+        multEl.innerText = crashMult.toFixed(2) + 'x';
+        rkEl.style.transform = 'translateY(-' + Math.min(45, (crashMult-1)*12) + 'px)';
+        btn.innerText = 'ЗАБРАТЬ ' + Math.floor(crashBet * crashMult) + ' MC';
+
+        if (crashMult >= crashPoint) {
+          clearInterval(timer);
+          crashRunning = false;
+          multEl.className = 'crash-mult boom';
+          multEl.innerText = '💥 ' + crashPoint.toFixed(2) + 'x';
+          rkEl.innerText = '💥';
+          document.getElementById('rk-msg').innerText = 'Ракета взорвалась! Ставка сгорела.';
+          btn.className = 'action-btn';
+          btn.innerText = 'ЗАПУСТИТЬ РАКЕТУ';
+          setTimeout(() => { if(document.getElementById('rk-icon')) document.getElementById('rk-icon').innerText = '🚀'; }, 1000);
+        }
+      }, 90);
+      activeIntervals.push(timer);
+    } else {
+      clearTimers();
+      crashRunning = false;
+      const win = Math.floor(crashBet * crashMult);
+      state.bal += win; saveState();
+      const multEl = document.getElementById('rk-mult');
+      multEl.className = 'crash-mult win';
+      document.getElementById('rk-msg').innerText = '✅ Вы забрали +' + win.toLocaleString('ru-RU') + ' MC!';
+      btn.className = 'action-btn';
+      btn.innerText = 'ЗАПУСТИТЬ РАКЕТУ';
+    }
+  }
+
+  let roulDeg = 0;
+  function pickRoul(c, el) {
+    window.roulPick = c;
+    document.querySelectorAll('.r-choice').forEach(x => x.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+  function spinRoulette() {
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    const btn = document.getElementById('rl-btn');
+    btn.disabled = true;
+    state.bal -= bet; state.games++; saveState();
+
+    const num = Math.floor(Math.random() * 37);
+    const reds = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+    const color = num === 0 ? 'green' : (reds.includes(num) ? 'red' : 'black');
+
+    roulDeg += 1440 + Math.floor(Math.random() * 360);
+    document.getElementById('rl-wheel').style.transform = 'rotate(' + roulDeg + 'deg)';
+    document.getElementById('rl-msg').innerText = 'Шарик катится...';
+
+    setTimeout(() => {
+      document.getElementById('rl-num').innerText = num;
+      if (color === window.roulPick) {
+        const mult = color === 'green' ? 14 : 2;
+        const win = bet * mult;
+        state.bal += win; saveState();
+        document.getElementById('rl-msg').innerText = '🎉 Выпало ' + num + '! Победа +' + win.toLocaleString('ru-RU') + ' MC';
+      } else {
+        const cname = color === 'red' ? 'Красное' : (color === 'black' ? 'Черное' : 'Зеро');
+        document.getElementById('rl-msg').innerText = 'Выпало ' + num + ' (' + cname + '). Мимо!';
+      }
+      btn.disabled = false;
+    }, 2550);
+  }
+
+  function spin777() {
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    const btn = document.getElementById('s7-btn');
+    btn.disabled = true;
+    state.bal -= bet; state.games++; saveState();
+    const icons = ['🍒', '🍓', '🍇', '🍉', '🍋', '7️⃣'];
+    let t = 0;
+    const iv = setInterval(() => {
+      [1,2,3].forEach(i => document.getElementById('s7-'+i).innerText = icons[Math.floor(Math.random()*icons.length)]);
+      if (++t > 12) {
+        clearInterval(iv);
+        const r = [0,1,2].map(() => icons[Math.floor(Math.random()*icons.length)]);
+        [1,2,3].forEach((i,idx) => document.getElementById('s7-'+i).innerText = r[idx]);
+        let win = 0;
+        if (r[0]==='7️⃣' && r[1]==='7️⃣' && r[2]==='7️⃣') win = bet * 10;
+        else if (r[0]===r[1] && r[1]===r[2]) win = bet * 3;
+        else if (r[0]===r[1] || r[1]===r[2] || r[0]===r[2]) win = Math.floor(bet * 1.5);
+
+        if (win > 0) {
+          state.bal += win; saveState();
+          document.getElementById('s7-msg').innerText = '🔥 Выигрыш: +' + win.toLocaleString('ru-RU') + ' MC!';
+        } else {
+          document.getElementById('s7-msg').innerText = 'Пустой спин, крути ещё!';
+        }
+        btn.disabled = false;
+      }
+    }, 75);
+    activeIntervals.push(iv);
+  }
+
+  function spinEgypt() {
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    const btn = document.getElementById('eg-btn');
+    btn.disabled = true;
+    state.bal -= bet; state.games++; saveState();
+    const syms = ['🪲', '👁️', '🏺', '👑', '🐍', '💎'];
+    document.querySelectorAll('.eg-cell').forEach(c => c.classList.remove('hit'));
+
+    let t = 0;
+    const iv = setInterval(() => {
+      for (let i=0; i<15; i++) document.getElementById('eg-'+i).innerText = syms[Math.floor(Math.random()*syms.length)];
+      if (++t > 10) {
+        clearInterval(iv);
+        const board = Array(15).fill(0).map(() => syms[Math.floor(Math.random()*syms.length)]);
+        board.forEach((s, i) => document.getElementById('eg-'+i).innerText = s);
+
+        let totalMult = 0;
+        for (let row=0; row<3; row++) {
+          const base = row * 5;
+          const line = board.slice(base, base + 5);
+          const counts = {};
+          line.forEach(x => counts[x] = (counts[x] || 0) + 1);
+          for (const [sym, cnt] of Object.entries(counts)) {
+            if (cnt >= 3) {
+              totalMult += cnt === 5 ? 8 : (cnt === 4 ? 3 : 1.5);
+              for (let k=0; k<5; k++) if (board[base+k] === sym) document.getElementById('eg-'+(base+k)).classList.add('hit');
+            }
+          }
+        }
+        if (totalMult > 0) {
+          const win = Math.floor(bet * totalMult);
+          state.bal += win; saveState();
+          document.getElementById('eg-msg').innerText = '🏺 Сокровище фараона (x' + totalMult + '): +' + win.toLocaleString('ru-RU') + ' MC!';
+        } else {
+          document.getElementById('eg-msg').innerText = 'Пески пустыни... Попробуйте снова.';
+        }
+        btn.disabled = false;
+      }
+    }, 80);
+    activeIntervals.push(iv);
+  }
+
+  function fishHole(idx, el) {
+    if (el.dataset.used) return;
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    state.bal -= bet; state.games++; saveState();
+
+    const r = Math.random() * 100;
+    let catchItem = { icon: '🥾', name: 'Пусто', mult: 0 };
+    if (r < 3) catchItem = { icon: '🐋', name: 'Легенда x25', mult: 25 };
+    else if (r < 13) catchItem = { icon: '🦈', name: 'Трофей x5', mult: 5 };
+    else if (r < 35) catchItem = { icon: '🐠', name: 'Улов x2', mult: 2 };
+    else if (r < 72) catchItem = { icon: '🐟', name: 'Окунь x1.3', mult: 1.3 };
+
+    el.dataset.used = "1";
+    el.innerHTML = catchItem.icon + '<span>' + catchItem.name + '</span>';
+    if (catchItem.mult > 0) {
+      const win = Math.floor(bet * catchItem.mult);
+      state.bal += win; saveState();
+      document.getElementById('ice-msg').innerText = '🎣 Вы вытянули: ' + catchItem.name + ' (+' + win + ' MC)!';
+    } else {
+      document.getElementById('ice-msg').innerText = '🥾 Старый сапог! Лунка пуста.';
+    }
+    setTimeout(() => {
+      document.querySelectorAll('.ice-hole').forEach((h, i) => {
+        delete h.dataset.used;
+        h.innerHTML = '❄️<span>Лунка #' + (i+1) + '</span>';
+      });
+    }, 1400);
+  }
+
+  let bjDeck = [], bjPlayer = [], bjDealer = [], bjBet = 0;
+  function createDeck() {
+    const suits = ['♠️','♥️','♦️','♣️'];
+    const ranks = [{r:'2',v:2},{r:'3',v:3},{r:'4',v:4},{r:'5',v:5},{r:'6',v:6},{r:'7',v:7},{r:'8',v:8},{r:'9',v:9},{r:'10',v:10},{r:'J',v:10},{r:'Q',v:10},{r:'K',v:10},{r:'A',v:11}];
+    const d = [];
+    suits.forEach(s => ranks.forEach(rk => d.push({ label: rk.r + s, val: rk.v, red: s==='♥️' || s==='♦️' })));
+    return d.sort(() => Math.random() - 0.5);
+  }
+  function calcHand(hand) {
+    let sum = hand.reduce((a, c) => a + c.val, 0);
+    let aces = hand.filter(c => c.val === 11).length;
+    while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+    return sum;
+  }
+  function renderBJ() {
+    document.getElementById('bj-p-cards').innerHTML = bjPlayer.map(c => '<div class="playing-card ' + (c.red?'red':'') + '">' + c.label + '</div>').join('');
+    document.getElementById('bj-d-cards').innerHTML = bjDealer.map(c => '<div class="playing-card ' + (c.red?'red':'') + '">' + c.label + '</div>').join('');
+    document.getElementById('bj-p-pts').innerText = calcHand(bjPlayer);
+    document.getElementById('bj-d-pts').innerText = calcHand(bjDealer);
+  }
+  function startBJ() {
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    state.bal -= bet; state.games++; saveState();
+    bjBet = bet; bjDeck = createDeck();
+    bjPlayer = [bjDeck.pop(), bjDeck.pop()];
+    bjDealer = [bjDeck.pop()];
+    renderBJ();
+    document.getElementById('bj-start-ui').style.display = 'none';
+    document.getElementById('bj-play-ui').style.display = 'flex';
+    document.getElementById('bj-msg').innerText = 'Ваш ход: взять карту или остановиться?';
+    if (calcHand(bjPlayer) === 21) bjStand();
+  }
+  function bjHit() {
+    bjPlayer.push(bjDeck.pop());
+    renderBJ();
+    if (calcHand(bjPlayer) > 21) {
+      document.getElementById('bj-msg').innerText = '💥 Перебор! Крупье выиграл.';
+      endBJ();
+    }
+  }
+  function bjStand() {
+    while (calcHand(bjDealer) < 17) bjDealer.push(bjDeck.pop());
+    renderBJ();
+    const p = calcHand(bjPlayer), d = calcHand(bjDealer);
+    if (d > 21 || p > d) {
+      const win = bjBet * 2;
+      state.bal += win; saveState();
+      document.getElementById('bj-msg').innerText = '🎉 Победа! Вы забрали +' + win + ' MC';
+    } else if (p === d) {
+      state.bal += bjBet; saveState();
+      document.getElementById('bj-msg').innerText = '🤝 Ничья! Ставка возвращена.';
+    } else {
+      document.getElementById('bj-msg').innerText = 'Крупье набрал больше. Проигрыш.';
+    }
+    endBJ();
+  }
+  function endBJ() {
+    document.getElementById('bj-play-ui').style.display = 'none';
+    document.getElementById('bj-start-ui').style.display = 'block';
+  }
+
+  function pickHorse(id, el) {
+    window.selectedHorse = id;
+    document.querySelectorAll('.horse-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+  function startRace() {
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    const btn = document.getElementById('hr-btn');
+    btn.disabled = true;
+    state.bal -= bet; state.games++; saveState();
+
+    const list = window.horsesData;
+    const totalW = list.reduce((a, h) => a + h.weight, 0);
+    let roll = Math.random() * totalW, winnerId = 0;
+    for (const h of list) {
+      if (roll < h.weight) { winnerId = h.id; break; }
+      roll -= h.weight;
+    }
+
+    const pos = [0,0,0,0,0,0];
+    document.getElementById('hr-msg').innerText = '🏁 Лошади вырвались со старта!';
+    const iv = setInterval(() => {
+      let finished = false;
+      for (let i=0; i<6; i++) {
+        const boost = i === winnerId ? (Math.random() * 4.5 + 2.2) : (Math.random() * 4.2 + 1.4);
+        pos[i] = Math.min(86, pos[i] + boost);
+        document.getElementById('hr-'+i).style.left = pos[i] + '%';
+        if (pos[i] >= 86 && i === winnerId) finished = true;
+      }
+      if (finished) {
+        clearInterval(iv);
+        const winHorse = list[winnerId];
+        if (winnerId === window.selectedHorse) {
+          const win = Math.floor(bet * winHorse.mult);
+          state.bal += win; saveState();
+          document.getElementById('hr-msg').innerText = '🏆 Победил ' + winHorse.name + '! Выигрыш +' + win + ' MC!';
+        } else {
+          document.getElementById('hr-msg').innerText = 'Финиш: первым пришел ' + winHorse.name + ' (x' + winHorse.mult + ')';
+        }
+        btn.disabled = false;
+      }
+    }, 100);
+    activeIntervals.push(iv);
+  }
+
+  const csPool = [
+    { name: 'P250 | Снежинка', icon: '🔫', color: '#3498db', price: 45, chance: 79.92 },
+    { name: 'AWP | Ледяной узор', icon: '🎯', color: '#9b59b6', price: 280, chance: 15.98 },
+    { name: 'M4A1-S | Морозный страж', icon: '❄️', color: '#e84393', price: 1400, chance: 3.20 },
+    { name: 'AK-47 | Зимний император', icon: '🔥', color: '#e74c3c', price: 6500, chance: 0.64 },
+    { name: '★ Нож-бабочка | Северное сияние', icon: '🗡️', color: '#f1c40f', price: 35000, chance: 0.26 }
+  ];
+  function rollCSDrop() {
+    const r = Math.random() * 100;
+    let acc = 0;
+    for (const item of csPool) {
+      acc += item.chance;
+      if (r <= acc) return item;
+    }
+    return csPool[0];
+  }
+  function fillCaseStrip(winItem = null) {
+    const strip = document.getElementById('cs-strip');
+    if (!strip) return;
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateX(0px)';
+    let html = '';
+    for (let i=0; i<35; i++) {
+      const it = (i === 28 && winItem) ? winItem : rollCSDrop();
+      html += '<div class="cs-item" style="border-bottom-color:' + it.color + '"><div>' + it.icon + '</div><small>' + it.name + '</small></div>';
+    }
+    strip.innerHTML = html;
+  }
+  let lastCSDrop = null;
+  function openCSCase() {
+    if (state.bal < 100) { alert('Нужно 100 MC для открытия кейса!'); return; }
+    const btn = document.getElementById('cs-btn');
+    btn.disabled = true;
+    document.getElementById('cs-result').innerHTML = '';
+    state.bal -= 100; state.games++; saveState();
+
+    const drop = rollCSDrop();
+    lastCSDrop = drop;
+    fillCaseStrip(drop);
+
+    const strip = document.getElementById('cs-strip');
+    setTimeout(() => {
+      strip.style.transition = 'transform 3.2s cubic-bezier(0.1, 0.85, 0.2, 1)';
+      const offset = (28 * 94) - 115;
+      strip.style.transform = 'translateX(-' + offset + 'px)';
+    }, 40);
+
+    setTimeout(() => {
+      document.getElementById('cs-result').innerHTML = '<div class="drop-card" style="border-color:' + drop.color + '"><div style="font-size:38px;">' + drop.icon + '</div><div style="font-weight:800; margin:6px 0; color:' + drop.color + ';">' + drop.name + '</div><button class="action-btn green" onclick="sellCSDrop()">ПРОДАТЬ ЗА ' + drop.price.toLocaleString('ru-RU') + ' MC</button></div>';
+      btn.disabled = false;
+    }, 3350);
+  }
+  function sellCSDrop() {
+    if (!lastCSDrop) return;
+    state.bal += lastCSDrop.price;
+    saveState();
+    document.getElementById('cs-result').innerHTML = '<div class="msg-bar">✅ Предмет продан за +' + lastCSDrop.price.toLocaleString('ru-RU') + ' MC!</div>';
+    lastCSDrop = null;
+  }
+
+  function startAvia() {
+    if (state.bal < bet) { alert('Недостаточно MC!'); return; }
+    const btn = document.getElementById('av-btn');
+    btn.disabled = true;
+    state.bal -= bet; state.games++; saveState();
+
+    const plane = document.getElementById('av-plane');
+    const multEl = document.getElementById('av-mult');
+    const msgEl = document.getElementById('av-msg');
+    plane.innerText = '✈️';
+    plane.style.left = '16px';
+    plane.style.top = '55px';
+
+    let step = 0, mult = 1.0;
+    const iv = setInterval(() => {
+      step++;
+      const r = Math.random();
+      if (r < 0.22) {
+        clearInterval(iv);
+        plane.innerText = '💥';
+        plane.style.top = '122px';
+        msgEl.innerText = '💣 Врезался в воздушную мину и упал в океан!';
+        btn.disabled = false;
+        return;
+      } else if (r < 0.55) {
+        mult = +(mult + 0.6).toFixed(1);
+        plane.style.top = '22px';
+        msgEl.innerText = '⚡ Попутный поток! Множитель вырос до ' + mult + 'x';
+      } else {
+        mult = +(mult + 0.25).toFixed(1);
+        plane.style.top = '55px';
+        msgEl.innerText = '✈️ Курс на авианосец... (' + mult + 'x)';
+      }
+      plane.style.left = (16 + step * 36) + 'px';
+      multEl.innerText = mult + 'x';
+
+      if (step >= 6) {
+        clearInterval(iv);
+        plane.style.top = '96px';
+        const win = Math.floor(bet * mult);
+        state.bal += win; saveState();
+        msgEl.innerText = '🚢 Успешная посадка на авианосец! Выигрыш +' + win + ' MC!';
+        btn.disabled = false;
+      }
+    }, 550);
+    activeIntervals.push(iv);
+  }
+
+  function renderLeaderboard() {
+    const rivals = [
+      { name: 'Don_Corleone', bal: 480000 },
+      { name: 'Vegas_King', bal: 215000 },
+      { name: 'Mr_Fortune', bal: 95000 },
+      { name: 'Lucky_Strike', bal: 42000 },
+      { name: 'Shadow_Bet', bal: 18500 },
+      { name: 'Gold_Rush', bal: 8200 }
+    ];
+    const all = [...rivals, { name: playerName + ' (Вы)', bal: state.bal, isMe: true }]
+      .sort((a, b) => b.bal - a.bal);
+
+    const p1 = all[0], p2 = all[1], p3 = all[2];
+    document.getElementById('podium-box').innerHTML =
+      '<div class="pod-col">' +
+        '<div class="pod-ava">' + p2.name[0] + '</div>' +
+        '<div class="pod-name">' + p2.name + '</div>' +
+        '<div class="pod-bal">' + p2.bal.toLocaleString('ru-RU') + ' MC</div>' +
+        '<div class="pillar p-2">2</div>' +
+      '</div>' +
+      '<div class="pod-col">' +
+        '<div style="font-size:18px; margin-bottom:2px;">👑</div>' +
+        '<div class="pod-ava" style="border-color:#ffd970;">' + p1.name[0] + '</div>' +
+        '<div class="pod-name">' + p1.name + '</div>' +
+        '<div class="pod-bal">' + p1.bal.toLocaleString('ru-RU') + ' MC</div>' +
+        '<div class="pillar p-1">1</div>' +
+      '</div>' +
+      '<div class="pod-col">' +
+        '<div class="pod-ava">' + p3.name[0] + '</div>' +
+        '<div class="pod-name">' + p3.name + '</div>' +
+        '<div class="pod-bal">' + p3.bal.toLocaleString('ru-RU') + ' MC</div>' +
+        '<div class="pillar p-3">3</div>' +
+      '</div>';
+
+    document.getElementById('rank-list').innerHTML = all.slice(3).map((u, i) =>
+      '<div class="rank-row ' + (u.isMe ? 'me' : '') + '">' +
+        '<div><strong style="color:var(--muted); margin-right:8px;">#' + (i+4) + '</strong> ' + u.name + '</div>' +
+        '<strong style="color:var(--gold-bright)">' + u.bal.toLocaleString('ru-RU') + ' MC</strong>' +
+      '</div>'
+    ).join('');
+  }
+
+  updateHeader();
+</script>
+</body>
+</html>
